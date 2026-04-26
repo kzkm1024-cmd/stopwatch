@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ストップウォッチ</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0f0f0f;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+    }
+
+    .container {
+      text-align: center;
+    }
+
+    .display {
+      font-size: 96px;
+      font-weight: 200;
+      color: #ffffff;
+      letter-spacing: 4px;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 60px;
+    }
+
+    .ms {
+      font-size: 56px;
+      color: #888;
+    }
+
+    .buttons {
+      display: flex;
+      gap: 24px;
+      justify-content: center;
+    }
+
+    button {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      border: none;
+      font-size: 15px;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+    }
+
+    button:active { transform: scale(0.95); }
+
+    #startStop {
+      background: #30d158;
+      color: #000;
+      font-weight: 600;
+    }
+
+    #startStop.running {
+      background: #ff453a;
+      color: #fff;
+    }
+
+    #reset {
+      background: #3a3a3c;
+      color: #fff;
+      font-weight: 500;
+    }
+
+    #lap {
+      background: #3a3a3c;
+      color: #fff;
+      font-weight: 500;
+    }
+
+    .laps {
+      margin-top: 48px;
+      max-height: 300px;
+      overflow-y: auto;
+      width: 320px;
+    }
+
+    .lap-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid #2c2c2e;
+      color: #ebebf5cc;
+      font-size: 17px;
+    }
+
+    .lap-item:first-child { color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="display">
+      <span id="time">00:00</span><span class="ms">.<span id="ms">00</span></span>
+    </div>
+    <div class="buttons">
+      <button id="lap">ラップ</button>
+      <button id="startStop">開始</button>
+      <button id="reset">リセット</button>
+    </div>
+    <div class="laps" id="laps"></div>
+  </div>
+
+  <script>
+    let running = false;
+    let startTime = 0;
+    let elapsed = 0;
+    let lapCount = 0;
+    let rafId = null;
+
+    const timeEl = document.getElementById('time');
+    const msEl = document.getElementById('ms');
+    const startStopBtn = document.getElementById('startStop');
+    const lapBtn = document.getElementById('lap');
+    const lapsEl = document.getElementById('laps');
+
+    function format(ms) {
+      const totalSec = Math.floor(ms / 1000);
+      const min = Math.floor(totalSec / 60).toString().padStart(2, '0');
+      const sec = (totalSec % 60).toString().padStart(2, '0');
+      const cent = Math.floor((ms % 1000) / 10).toString().padStart(2, '0');
+      return { min, sec, cent };
+    }
+
+    function tick() {
+      const now = elapsed + (Date.now() - startTime);
+      const { min, sec, cent } = format(now);
+      timeEl.textContent = `${min}:${sec}`;
+      msEl.textContent = cent;
+      rafId = requestAnimationFrame(tick);
+    }
+
+    startStopBtn.addEventListener('click', () => {
+      if (!running) {
+        startTime = Date.now();
+        running = true;
+        startStopBtn.textContent = '停止';
+        startStopBtn.classList.add('running');
+        tick();
+      } else {
+        elapsed += Date.now() - startTime;
+        running = false;
+        cancelAnimationFrame(rafId);
+        startStopBtn.textContent = '開始';
+        startStopBtn.classList.remove('running');
+      }
+    });
+
+    document.getElementById('reset').addEventListener('click', () => {
+      running = false;
+      cancelAnimationFrame(rafId);
+      elapsed = 0;
+      lapCount = 0;
+      timeEl.textContent = '00:00';
+      msEl.textContent = '00';
+      startStopBtn.textContent = '開始';
+      startStopBtn.classList.remove('running');
+      lapsEl.innerHTML = '';
+    });
+
+    lapBtn.addEventListener('click', () => {
+      if (!running && elapsed === 0) return;
+      lapCount++;
+      const now = running ? elapsed + (Date.now() - startTime) : elapsed;
+      const { min, sec, cent } = format(now);
+      const item = document.createElement('div');
+      item.className = 'lap-item';
+      item.innerHTML = `<span>ラップ ${lapCount}</span><span>${min}:${sec}.${cent}</span>`;
+      lapsEl.prepend(item);
+    });
+  </script>
+</body>
+</html>
